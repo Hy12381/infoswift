@@ -1,0 +1,316 @@
+// ============================================
+// 导航栏流动动画 SCSS 片段
+// 柔和渐变浅色方案 + 流动光带效果
+// ============================================
+
+// CSS 变量定义
+:root {
+    // 渐变色定义
+    --nav-gradient-start: #e0f0ff;  // 浅灰蓝
+    --nav-gradient-end: #f8fbff;    // 米白
+    
+    // 流动光带颜色
+    --nav-flow-color: rgba(59, 130, 246, 0.3);         // 桌面端 30%
+    --nav-flow-color-mobile: rgba(59, 130, 246, 0.2);  // 移动端 20%
+    
+    // 文字颜色
+    --nav-text-color: #2c3e50;      // 主文字色
+    --nav-text-hover: #3B82F6;      // 悬停色
+    
+    // 动画参数
+    --nav-flow-duration: 6s;
+    --nav-flow-timing: cubic-bezier(0.45, 0, 0.55, 1);
+}
+
+// ============================================
+// 导航栏主体样式
+// ============================================
+.navbar {
+    // 水平渐变背景
+    background: linear-gradient(
+        90deg, 
+        var(--nav-gradient-start) 0%, 
+        var(--nav-gradient-end) 100%
+    ) !important;
+    
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    padding: 1rem 0;
+    position: relative;
+    overflow: hidden;
+    
+    // 流动光带伪元素
+    &::before {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: -100%;
+        width: 100%;
+        height: 2px;
+        background: linear-gradient(
+            90deg, 
+            transparent 0%, 
+            var(--nav-flow-color) 50%, 
+            transparent 100%
+        );
+        animation: flowLight var(--nav-flow-duration) var(--nav-flow-timing) infinite;
+        z-index: 1;
+    }
+}
+
+// ============================================
+// 流动光带动画关键帧
+// ============================================
+@keyframes flowLight {
+    0% {
+        left: -100%;
+    }
+    100% {
+        left: 200%;
+    }
+}
+
+// ============================================
+// 品牌 Logo 样式
+// ============================================
+.navbar-brand {
+    font-weight: 700;
+    font-size: 1.5rem;
+    letter-spacing: -0.5px;
+    transition: transform 200ms ease;
+    color: var(--nav-text-color) !important;
+    position: relative;
+    z-index: 2;
+    
+    &:hover {
+        transform: scale(1.05);
+        color: var(--nav-text-hover) !important;
+    }
+    
+    i {
+        margin-right: 0.5rem;
+        color: #3B82F6;
+        font-size: 1.75rem;
+        filter: drop-shadow(0 1px 2px rgba(59, 130, 246, 0.3));
+    }
+}
+
+// ============================================
+// 导航链接样式
+// ============================================
+.nav-link {
+    font-weight: 500;
+    transition: all 200ms ease;
+    position: relative;
+    padding: 0.5rem 1rem !important;
+    color: var(--nav-text-color) !important;
+    z-index: 2;
+    
+    // 下划线动画
+    &::after {
+        content: '';
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        width: 0;
+        height: 2px;
+        background: linear-gradient(90deg, #3B82F6 0%, #60a5fa 100%);
+        transition: all 300ms ease;
+        transform: translateX(-50%);
+    }
+    
+    &:hover {
+        color: var(--nav-text-hover) !important;
+        
+        &::after {
+            width: 80%;
+        }
+        
+        i {
+            color: var(--nav-text-hover);
+        }
+    }
+}
+
+// ============================================
+// 搜索框样式
+// ============================================
+.navbar .form-control {
+    border-radius: 12px;
+    border: 2px solid rgba(59, 130, 246, 0.2);
+    background-color: rgba(255, 255, 255, 0.8);
+    color: var(--nav-text-color);
+    padding: 0.625rem 1rem;
+    transition: all 200ms ease;
+    
+    &::placeholder {
+        color: rgba(44, 62, 80, 0.5);
+    }
+    
+    &:focus {
+        background-color: white;
+        color: var(--nav-text-color);
+        border-color: #3B82F6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+}
+
+// ============================================
+// 搜索按钮样式
+// ============================================
+.navbar .btn-outline-light {
+    border-radius: 12px;
+    border: 2px solid rgba(59, 130, 246, 0.3);
+    padding: 0.625rem 1rem;
+    transition: all 200ms ease;
+    color: var(--nav-text-color) !important;
+    background-color: transparent;
+    
+    &:hover {
+        background-color: rgba(59, 130, 246, 0.1);
+        border-color: #3B82F6;
+        color: var(--nav-text-hover) !important;
+        transform: scale(1.05);
+    }
+}
+
+// ============================================
+// 下拉菜单适配
+// ============================================
+.navbar .dropdown-toggle {
+    color: var(--nav-text-color) !important;
+    
+    &:hover {
+        color: var(--nav-text-hover) !important;
+    }
+}
+
+// ============================================
+// 图标颜色
+// ============================================
+.navbar i {
+    color: var(--nav-text-color);
+}
+
+// ============================================
+// 响应式设计
+// ============================================
+
+// 移动端流动光带透明度调整
+@media (max-width: 768px) {
+    .navbar::before {
+        background: linear-gradient(
+            90deg, 
+            transparent 0%, 
+            var(--nav-flow-color-mobile) 50%, 
+            transparent 100%
+        );
+    }
+}
+
+// 移动端导航菜单
+@media (max-width: 991px) {
+    .navbar-collapse {
+        background-color: rgba(248, 251, 255, 0.98);
+        padding: 1rem;
+        border-radius: 12px;
+        margin-top: 1rem;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+}
+
+// 超小屏幕优化
+@media (max-width: 320px) {
+    .navbar-brand {
+        font-size: 1.25rem;
+    }
+    
+    .nav-link {
+        padding: 0.375rem 0.75rem !important;
+    }
+}
+
+// 大屏幕优化
+@media (min-width: 1440px) {
+    .navbar {
+        padding: 1.25rem 0;
+    }
+    
+    .navbar-brand {
+        font-size: 1.625rem;
+    }
+}
+
+// ============================================
+// 主题切换支持
+// ============================================
+
+// 深色主题变量（可选）
+[data-theme="dark"] {
+    --nav-gradient-start: #1e293b;
+    --nav-gradient-end: #334155;
+    --nav-flow-color: rgba(96, 165, 250, 0.4);
+    --nav-flow-color-mobile: rgba(96, 165, 250, 0.3);
+    --nav-text-color: #e2e8f0;
+    --nav-text-hover: #60a5fa;
+}
+
+// ============================================
+// 性能优化
+// ============================================
+
+// GPU 加速
+.navbar::before {
+    will-change: left;
+    transform: translateZ(0);
+}
+
+.navbar-brand,
+.nav-link {
+    will-change: transform;
+}
+
+// 减少重绘
+.navbar {
+    contain: layout style paint;
+}
+
+// ============================================
+// 浏览器兼容性前缀（如需支持旧版浏览器）
+// ============================================
+
+// Webkit 前缀
+.navbar {
+    -webkit-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.navbar::before {
+    -webkit-animation: flowLight var(--nav-flow-duration) var(--nav-flow-timing) infinite;
+}
+
+@-webkit-keyframes flowLight {
+    0% {
+        left: -100%;
+    }
+    100% {
+        left: 200%;
+    }
+}
+
+// ============================================
+// 使用说明
+// ============================================
+
+/*
+使用方法:
+1. 将此 SCSS 文件编译为 CSS
+2. 在 HTML 中引入编译后的 CSS 文件
+3. 确保导航栏使用 .navbar 类名
+4. 可通过修改 CSS 变量自定义主题
+
+主题切换示例:
+document.documentElement.style.setProperty('--nav-gradient-start', '#your-color');
+document.documentElement.style.setProperty('--nav-gradient-end', '#your-color');
+
+深色模式切换:
+document.documentElement.setAttribute('data-theme', 'dark');
+*/

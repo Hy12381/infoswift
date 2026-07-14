@@ -1,0 +1,125 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+
+{% block content_title %}
+    <h1>摘要质量管理</h1>
+    
+    {% if total_summaries > 0 %}
+    <div style="background: #f8f9fa; padding: 20px; margin: 20px 0; border-radius: 8px;">
+        <h2 style="margin-top: 0; color: #333;">📊 质量统计概览</h2>
+        
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px;">
+            <!-- 总摘要数 -->
+            <div style="background: white; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <div style="color: #666; font-size: 14px;">总摘要数</div>
+                <div style="font-size: 28px; font-weight: bold; color: #3B82F6;">{{ total_summaries }}</div>
+            </div>
+            
+            <!-- 已评估数 -->
+            <div style="background: white; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <div style="color: #666; font-size: 14px;">已评估数</div>
+                <div style="font-size: 28px; font-weight: bold; color: #10B981;">{{ assessed_summaries }}</div>
+                <div style="color: #999; font-size: 12px;">{{ assessed_summaries|floatformat:0 }}/{{ total_summaries }} ({% widthratio assessed_summaries total_summaries 100 %}%)</div>
+            </div>
+            
+            <!-- 平均质量分数 -->
+            <div style="background: white; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <div style="color: #666; font-size: 14px;">平均质量分数</div>
+                <div style="font-size: 28px; font-weight: bold; color: #8B5CF6;">{{ avg_quality_score }}</div>
+                <div style="color: #999; font-size: 12px;">满分100分</div>
+            </div>
+            
+            <!-- 平均ROUGE-L -->
+            <div style="background: white; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <div style="color: #666; font-size: 14px;">平均ROUGE-L</div>
+                <div style="font-size: 28px; font-weight: bold; color: #F59E0B;">{{ avg_rouge_score }}</div>
+                <div style="color: #999; font-size: 12px;">范围0-1</div>
+            </div>
+        </div>
+        
+        <!-- 质量分布 -->
+        <div style="background: white; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px;">
+            <h3 style="margin-top: 0; color: #333;">质量分数分布</h3>
+            <div style="display: flex; gap: 10px; align-items: flex-end; height: 150px;">
+                <!-- 优秀 -->
+                <div style="flex: 1; text-align: center;">
+                    <div style="background: #10B981; height: {% if assessed_summaries > 0 %}{% widthratio high_quality_count assessed_summaries 100 %}%{% else %}0%{% endif %}; min-height: 20px; border-radius: 4px 4px 0 0; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                        {{ high_quality_count }}
+                    </div>
+                    <div style="margin-top: 8px; color: #666;">
+                        <div style="font-weight: bold;">优秀</div>
+                        <div style="font-size: 12px;">≥80分</div>
+                    </div>
+                </div>
+                
+                <!-- 良好 -->
+                <div style="flex: 1; text-align: center;">
+                    <div style="background: #F59E0B; height: {% if assessed_summaries > 0 %}{% widthratio medium_quality_count assessed_summaries 100 %}%{% else %}0%{% endif %}; min-height: 20px; border-radius: 4px 4px 0 0; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                        {{ medium_quality_count }}
+                    </div>
+                    <div style="margin-top: 8px; color: #666;">
+                        <div style="font-weight: bold;">良好</div>
+                        <div style="font-size: 12px;">60-79分</div>
+                    </div>
+                </div>
+                
+                <!-- 较差 -->
+                <div style="flex: 1; text-align: center;">
+                    <div style="background: #EF4444; height: {% if assessed_summaries > 0 %}{% widthratio low_quality_count assessed_summaries 100 %}%{% else %}0%{% endif %}; min-height: 20px; border-radius: 4px 4px 0 0; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                        {{ low_quality_count }}
+                    </div>
+                    <div style="margin-top: 8px; color: #666;">
+                        <div style="font-weight: bold;">较差</div>
+                        <div style="font-size: 12px;">&lt;60分</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 按方法统计 -->
+        {% if method_stats %}
+        <div style="background: white; padding: 15px; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            <h3 style="margin-top: 0; color: #333;">按生成方法统计</h3>
+            <table style="width: 100%; border-collapse: collapse;">
+                <thead>
+                    <tr style="background: #f3f4f6;">
+                        <th style="padding: 10px; text-align: left; border-bottom: 2px solid #e5e7eb;">方法</th>
+                        <th style="padding: 10px; text-align: center; border-bottom: 2px solid #e5e7eb;">数量</th>
+                        <th style="padding: 10px; text-align: center; border-bottom: 2px solid #e5e7eb;">平均质量分数</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for stat in method_stats %}
+                    <tr style="border-bottom: 1px solid #e5e7eb;">
+                        <td style="padding: 10px;">
+                            {% if stat.method == 'textrank' %}
+                                <span style="color: #3B82F6;">📝 TextRank (抽取式)</span>
+                            {% elif stat.method == 'generative' %}
+                                <span style="color: #8B5CF6;">🤖 生成式 (AI)</span>
+                            {% else %}
+                                {{ stat.method }}
+                            {% endif %}
+                        </td>
+                        <td style="padding: 10px; text-align: center; font-weight: bold;">{{ stat.count }}</td>
+                        <td style="padding: 10px; text-align: center;">
+                            {% if stat.avg_quality %}
+                                <span style="font-weight: bold; color: {% if stat.avg_quality >= 80 %}#10B981{% elif stat.avg_quality >= 60 %}#F59E0B{% else %}#EF4444{% endif %};">
+                                    {{ stat.avg_quality|floatformat:2 }}
+                                </span>
+                            {% else %}
+                                <span style="color: #999;">未评估</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {{ block.super }}
+{% endblock %}

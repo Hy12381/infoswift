@@ -1,0 +1,173 @@
+version: '3.8'
+
+services:
+  # MySQL数据库
+  db:
+    image: mysql:8.0
+    container_name: infoswift_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-root}
+      MYSQL_DATABASE: ${DB_NAME:-infoswift}
+      MYSQL_USER: ${DB_USER:-infoswift}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-root}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis缓存
+  redis:
+    image: redis:7-alpine
+    container_name: infoswift_redis
+    restart: always
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Django Web应用
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: infoswift_web
+    restart: always
+    command: web
+    environment:
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY}
+      - ALLOWED_HOSTS=${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      - DB_NAME=${DB_NAME:-infoswift}
+      - DB_USER=${DB_USER:-infoswift}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
+      - DB_HOST=db
+      - DB_PORT=3306
+      - REDIS_URL=redis://redis:6379/0
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - DJANGO_SUPERUSER_USERNAME=${DJANGO_SUPERUSER_USERNAME:-admin}
+      - DJANGO_SUPERUSER_EMAIL=${DJANGO_SUPERUSER_EMAIL:-admin@example.com}
+      - DJANGO_SUPERUSER_PASSWORD=${DJANGO_SUPERUSER_PASSWORD:-admin123}
+      # AI模型配置
+      - USE_GPU=${USE_GPU:-False}
+      - GPU_DEVICE=${GPU_DEVICE:-0}
+      - AI_MODEL_PATH=/app/models
+      - USE_LOCAL_MODELS=${USE_LOCAL_MODELS:-False}
+      - HF_ENDPOINT=${HF_ENDPOINT:-https://hf-mirror.com}
+      - HF_HUB_DISABLE_SYMLINKS_WARNING=1
+      - HF_HUB_DISABLE_SYMLINKS=1
+      # 算法参数
+      - SIMHASH_HAMMING=${SIMHASH_HAMMING:-3}
+      - SUMMARY_MAX_CHARS=${SUMMARY_MAX_CHARS:-150}
+      - TFIDF_MAX_DOCS=${TFIDF_MAX_DOCS:-5000}
+      - TFIDF_MIN_DF=${TFIDF_MIN_DF:-2}
+    volumes:
+      - ./staticfiles:/app/staticfiles
+      - ./media:/app/media
+      - ./var:/app/var
+      - ./logs:/app/logs
+      - ./models:/app/models
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Celery Worker
+  celery_worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: infoswift_celery_worker
+    restart: always
+    command: celery_worker
+    environment:
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY}
+      - DB_NAME=${DB_NAME:-infoswift}
+      - DB_USER=${DB_USER:-infoswift}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
+      - DB_HOST=db
+      - DB_PORT=3306
+      - REDIS_URL=redis://redis:6379/0
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      # AI模型配置
+      - USE_GPU=${USE_GPU:-False}
+      - GPU_DEVICE=${GPU_DEVICE:-0}
+      - AI_MODEL_PATH=/app/models
+      - USE_LOCAL_MODELS=${USE_LOCAL_MODELS:-False}
+      - HF_ENDPOINT=${HF_ENDPOINT:-https://hf-mirror.com}
+      - HF_HUB_DISABLE_SYMLINKS_WARNING=1
+      - HF_HUB_DISABLE_SYMLINKS=1
+      # 算法参数
+      - SIMHASH_HAMMING=${SIMHASH_HAMMING:-3}
+      - SUMMARY_MAX_CHARS=${SUMMARY_MAX_CHARS:-150}
+    volumes:
+      - ./var:/app/var
+      - ./logs:/app/logs
+      - ./models:/app/models
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Celery Beat调度器
+  celery_beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: infoswift_celery_beat
+    restart: always
+    command: celery_beat
+    environment:
+      - DEBUG=${DEBUG:-False}
+      - SECRET_KEY=${SECRET_KEY}
+      - DB_NAME=${DB_NAME:-infoswift}
+      - DB_USER=${DB_USER:-infoswift}
+      - DB_PASSWORD=${DB_PASSWORD:-root}
+      - DB_HOST=db
+      - DB_PORT=3306
+      - REDIS_URL=redis://redis:6379/0
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./var:/app/var
+      - ./logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  mysql_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  default:
+    name: infoswift_network

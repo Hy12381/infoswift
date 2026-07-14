@@ -1,0 +1,570 @@
+{% extends 'news/base.html' %}
+
+{% block title %}{{ article.title }} - Info-Swift{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-9">
+        <!-- 文章头部 -->
+        <div class="article-header">
+            <h1 class="h3">{{ article.title }}</h1>
+            
+            <div class="article-meta">
+                <span>
+                    <i class="bi bi-building"></i> {{ article.source.name }}
+                </span>
+                <span class="ms-3">
+                    <i class="bi bi-clock"></i> 
+                    {{ article.published_at|date:"Y-m-d H:i" }}
+                </span>
+                {% if article.author %}
+                <span class="ms-3">
+                    <i class="bi bi-person"></i> {{ article.author }}
+                </span>
+                {% endif %}
+                <span class="ms-3">
+                    <i class="bi bi-translate"></i> {{ article.language|upper }}
+                </span>
+            </div>
+            
+            <div class="mt-2">
+                {% for tag in article.tags.all %}
+                <a href="{% url 'article_list' %}?tag={{ tag.slug }}" class="tag-badge">
+                    {{ tag.name }}
+                </a>
+                {% endfor %}
+                
+                {% if article.sentiment %}
+                <span class="badge {% if article.sentiment == 'positive' %}bg-success{% elif article.sentiment == 'negative' %}bg-danger{% else %}bg-secondary{% endif %} ms-2">
+                    <i class="bi bi-emoji-smile"></i>
+                    {% if article.sentiment == 'positive' %}正面{% elif article.sentiment == 'negative' %}负面{% else %}中性{% endif %}
+                    {% if article.sentiment_score %}
+                    ({{ article.sentiment_score|floatformat:2 }})
+                    {% endif %}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 摘要 -->
+        {% if article.summary %}
+        <div class="alert alert-info">
+            <h5 class="alert-heading">
+                <i class="bi bi-file-text"></i> AI 摘要
+                <span class="badge bg-secondary ms-2">{{ article.summary.get_method_display }}</span>
+            </h5>
+            <p class="mb-0">{{ article.summary.summary_text }}</p>
+            
+            <!-- 投票按钮 -->
+            {% if user.is_authenticated %}
+            <hr>
+            <div class="d-flex align-items-center">
+                <span class="me-3">摘要质量：</span>
+                <button class="btn-vote upvote {% if user_vote == 'up' %}voted{% endif %}" 
+                        data-article-id="{{ article.id }}" 
+                        data-vote="up"
+                        {% if user_vote %}disabled{% endif %}>
+                    <i class="bi bi-hand-thumbs-up-fill"></i> 
+                    <span class="vote-count">{{ article.summary.upvotes }}</span>
+                </button>
+                <button class="btn-vote downvote {% if user_vote == 'down' %}voted{% endif %}" 
+                        data-article-id="{{ article.id }}" 
+                        data-vote="down"
+                        {% if user_vote %}disabled{% endif %}>
+                    <i class="bi bi-hand-thumbs-down-fill"></i> 
+                    <span class="vote-count">{{ article.summary.downvotes }}</span>
+                </button>
+                {% if user_vote %}
+                <span class="text-muted small ms-2">已投票</span>
+                {% endif %}
+            </div>
+            {% else %}
+            <hr>
+            <p class="mb-0 small text-muted">
+                <i class="bi bi-info-circle"></i> 
+                <a href="{% url 'login' %}?next={{ request.path }}">登录</a> 后可以对摘要质量进行评价
+            </p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- 正文预览 -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">
+                    <i class="bi bi-file-earmark-text"></i> 正文内容
+                </h5>
+                <div class="article-content">
+                    {{ article.content_text|truncatewords:200|linebreaks }}
+                </div>
+                <a href="{{ article.url }}" target="_blank" class="btn btn-primary mt-3">
+                    <i class="bi bi-box-arrow-up-right"></i> 阅读原文
+                </a>
+            </div>
+        </div>
+
+        <!-- 操作按钮 -->
+        <div class="article-actions">
+            {% if user.is_authenticated %}
+            <button class="btn btn-outline-danger btn-favorite {% if is_favorited %}favorited{% endif %}" 
+                    data-article-id="{{ article.id }}">
+                <i class="bi {% if is_favorited %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+                <span class="favorite-text">{% if is_favorited %}已收藏{% else %}收藏{% endif %}</span>
+            </button>
+            {% else %}
+            <a href="{% url 'login' %}?next={{ request.path }}" class="btn btn-outline-secondary">
+                <i class="bi bi-star"></i> 登录后收藏
+            </a>
+            {% endif %}
+            
+            <a href="{% url 'article_list' %}" class="btn btn-outline-secondary ms-2">
+                <i class="bi bi-arrow-left"></i> 返回列表
+            </a>
+        </div>
+
+        <!-- AI分析面板 -->
+        <div class="ai-analysis-panel">
+            <h5><i class="bi bi-robot"></i> AI分析结果</h5>
+            <div class="ai-analysis-grid">
+                {% if article.sentiment %}
+                <div class="ai-analysis-item">
+                    <h6><i class="bi bi-emoji-smile"></i> 情感分析</h6>
+                    <p>
+                        <span class="badge {% if article.sentiment == 'positive' %}bg-success{% elif article.sentiment == 'negative' %}bg-danger{% else %}bg-secondary{% endif %}">
+                            {% if article.sentiment == 'positive' %}正面{% elif article.sentiment == 'negative' %}负面{% else %}中性{% endif %}
+                        </span>
+                        {% if article.sentiment_score %}
+                        <span class="ms-2">得分: {{ article.sentiment_score|floatformat:2 }}</span>
+                        {% endif %}
+                    </p>
+                    <small class="text-muted">使用BERT模型分析</small>
+                </div>
+                {% endif %}
+                
+                {% if article.keywords %}
+                <div class="ai-analysis-item">
+                    <h6><i class="bi bi-tag"></i> 关键词</h6>
+                    <p>
+                        {% for keyword in article.keywords|slice:":5" %}
+                        <span class="ai-tag keyword">{{ keyword }}</span>
+                        {% endfor %}
+                    </p>
+                    <small class="text-muted">使用KeyBERT提取</small>
+                </div>
+                {% endif %}
+                
+                {% if ai_categories_list %}
+                <div class="ai-analysis-item">
+                    <h6><i class="bi bi-diagram-3"></i> AI分类</h6>
+                    <p>
+                        {% for category in ai_categories_list|slice:":3" %}
+                        <span class="ai-tag classification">{{ category }}</span>
+                        {% endfor %}
+                    </p>
+                    <small class="text-muted">使用零样本分类模型</small>
+                </div>
+                {% endif %}
+                
+                {% if article.entities %}
+                <div class="ai-analysis-item">
+                    <h6><i class="bi bi-person-badge"></i> 命名实体</h6>
+                    <p>
+                        {% for entity_type, entity_list in article.entities.items %}
+                            {% for entity in entity_list %}
+                                {# 过滤掉长度小于2或包含特殊字符的错误实体 #}
+                                {% if entity|length >= 2 and not entity in '%,。，、；：' %}
+                                <span class="ai-tag entity-{{ entity_type|lower }}" title="{{ entity_type }}">{{ entity }}</span>
+                                {% endif %}
+                            {% endfor %}
+                        {% endfor %}
+                    </p>
+                    <small class="text-muted">使用BERT-NER模型识别</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 智能问答组件 -->
+        <div class="qa-widget-container">
+            <div class="qa-widget-header">
+                <h5>
+                    <i class="bi bi-chat-quote-fill"></i> 智能问答
+                </h5>
+                <span class="badge bg-info-subtle text-info">
+                    <i class="bi bi-robot"></i> RoBERTa模型
+                </span>
+            </div>
+            <p class="text-muted small mb-3">向AI提问关于这篇文章的问题</p>
+            
+            <div class="qa-input-group">
+                <input type="text" id="questionInput" class="qa-input-field" placeholder="例如：这篇文章讲了什么？" maxlength="500">
+                <button class="qa-submit-btn" onclick="askQuestion()">
+                    <i class="bi bi-send-fill"></i>
+                    <span>提问</span>
+                </button>
+            </div>
+            
+            <div class="qa-history" id="qaHistory">
+                <!-- 问答历史将通过JavaScript动态加载 -->
+            </div>
+            
+            <div class="qa-widget-footer">
+                <small class="text-muted">
+                    <i class="bi bi-info-circle"></i> 回答率: 83.3% | 平均置信度: 0.75
+                </small>
+            </div>
+        </div>
+
+        <!-- 推荐文章 -->
+        {% if recommended_articles %}
+        <div class="recommendations">
+            <h5><i class="bi bi-lightbulb"></i> 相关推荐</h5>
+            <p class="text-muted small mb-3">基于语义相似度的AI推荐</p>
+            {% for rec in recommended_articles %}
+            <div class="recommendation-item">
+                <a href="{% url 'article_detail' rec.id %}" class="recommendation-title">
+                    {{ rec.title }}
+                </a>
+                <div class="text-muted small mt-1">
+                    <i class="bi bi-building"></i> {{ rec.source.name }}
+                    <span class="ms-2">
+                        <i class="bi bi-clock"></i> {{ rec.published_at|date:"Y-m-d" }}
+                    </span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- 侧边栏 -->
+    <div class="col-lg-3">
+        <!-- 文章信息 -->
+        <div class="sidebar">
+            <h5><i class="bi bi-info-circle"></i> 文章信息</h5>
+            <p class="mb-1 small">
+                <strong>来源：</strong>{{ article.source.name }}
+            </p>
+            <p class="mb-1 small">
+                <strong>发布时间：</strong><br>{{ article.published_at|date:"Y-m-d H:i:s" }}
+            </p>
+            <p class="mb-1 small">
+                <strong>语言：</strong>{{ article.get_language_display }}
+            </p>
+            <p class="mb-1 small">
+                <strong>字数：</strong>约 {{ article.content_text|length }} 字
+            </p>
+            {% if article.sentiment %}
+            <p class="mb-0 small">
+                <strong>情感：</strong>
+                <span class="badge {% if article.sentiment == 'positive' %}bg-success{% elif article.sentiment == 'negative' %}bg-danger{% else %}bg-secondary{% endif %}">
+                    {% if article.sentiment == 'positive' %}正面{% elif article.sentiment == 'negative' %}负面{% else %}中性{% endif %}
+                </span>
+            </p>
+            {% endif %}
+        </div>
+        
+        <!-- 相关标签 -->
+        <div class="sidebar">
+            <h5><i class="bi bi-tags"></i> 相关标签</h5>
+            {% for tag in article.tags.all %}
+            <a href="{% url 'article_list' %}?tag={{ tag.slug }}" class="tag-badge d-block mb-2">
+                {{ tag.name }}
+            </a>
+            {% endfor %}
+        </div>
+        
+        <!-- AI聊天助手 -->
+        <div class="sidebar">
+            <div class="ai-chat-assistant" id="aiChatAssistant">
+                <div class="chat-header" onclick="toggleChatMinimize()">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-robot me-2"></i>
+                        <span>AI助手</span>
+                    </div>
+                    <button class="btn-minimize-chat" aria-label="最小化/展开聊天">
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="message-content">
+                            你好！我是Info-Swift的AI助手，我可以帮你：
+                            <ul class="mt-2 mb-0">
+                                <li>🔍 搜索新闻</li>
+                                <li>📰 推荐新闻</li>
+                                <li>📝 获取摘要</li>
+                                <li>❓ 回答问题</li>
+                                <li>🏷️ 筛选新闻</li>
+                                <li>🔥 查看热门新闻</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="输入问题..." onkeypress="handleChatKeyPress(event)" maxlength="1000">
+                    <button onclick="sendChatMessage()" aria-label="发送消息">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+                <div class="chat-footer">
+                    <i class="bi bi-shield-check"></i> 使用OpenRouter Trinity模型
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 收藏功能
+document.querySelectorAll('.btn-favorite').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        const articleId = this.dataset.articleId;
+        const icon = this.querySelector('i');
+        const text = this.querySelector('.favorite-text');
+        
+        try {
+            const data = await window.apiClient.post(`/ajax/favorite/${articleId}/`);
+            
+            if (data.success) {
+                if (data.is_favorited) {
+                    icon.className = 'bi bi-star-fill';
+                    text.textContent = '已收藏';
+                    this.classList.add('favorited');
+                } else {
+                    icon.className = 'bi bi-star';
+                    text.textContent = '收藏';
+                    this.classList.remove('favorited');
+                }
+                window.toast.success(data.message);
+            }
+        } catch (error) {
+            window.toast.error('操作失败，请重试');
+        }
+    });
+});
+
+// 投票功能
+document.querySelectorAll('.btn-vote').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        if (this.disabled) return;
+        
+        const articleId = this.dataset.articleId;
+        const vote = this.dataset.vote;
+        
+        try {
+            const data = await window.apiClient.post(`/ajax/vote/${articleId}/`, { vote });
+            
+            if (data.success) {
+                // 更新投票数
+                document.querySelectorAll('.btn-vote').forEach(b => {
+                    b.disabled = true;
+                    if (b.dataset.vote === vote) {
+                        b.classList.add('voted');
+                    }
+                });
+                
+                // 更新计数
+                const upvoteBtn = document.querySelector('.btn-vote.upvote');
+                const downvoteBtn = document.querySelector('.btn-vote.downvote');
+                upvoteBtn.querySelector('.vote-count').textContent = data.upvotes;
+                downvoteBtn.querySelector('.vote-count').textContent = data.downvotes;
+                
+                window.toast.success(data.message);
+            } else {
+                window.toast.warning(data.message);
+            }
+        } catch (error) {
+            window.toast.error('操作失败，请重试');
+        }
+    });
+});
+
+// 智能问答功能（使用冷却时间而不是防抖）
+let lastQuestionTime = 0;
+const QUESTION_COOLDOWN = 2000; // 2秒冷却时间
+
+async function askQuestion() {
+    // 检查冷却时间
+    const now = Date.now();
+    if (now - lastQuestionTime < QUESTION_COOLDOWN) {
+        const remainingTime = Math.ceil((QUESTION_COOLDOWN - (now - lastQuestionTime)) / 1000);
+        window.toast.warning(`请等待 ${remainingTime} 秒后再提问`);
+        return;
+    }
+    
+    const questionInput = document.getElementById('questionInput');
+    const question = questionInput.value.trim();
+    
+    // 移除之前的错误样式
+    questionInput.classList.remove('is-invalid');
+    const existingError = questionInput.parentElement.querySelector('.invalid-feedback');
+    if (existingError) {
+        existingError.remove();
+    }
+    
+    // 使用Validator验证问题
+    const validation = window.Validator.validateQuestion(question);
+    if (!validation.valid) {
+        // 添加错误样式
+        questionInput.classList.add('is-invalid');
+        
+        // 显示错误消息
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'invalid-feedback d-block';
+        errorDiv.textContent = validation.error;
+        questionInput.parentElement.appendChild(errorDiv);
+        
+        window.toast.warning(validation.error);
+        return;
+    }
+    
+    // 更新最后提问时间
+    lastQuestionTime = now;
+    
+    // 获取文章ID
+    const articleId = window.location.pathname.split('/').filter(Boolean).pop();
+    
+    // 添加用户问题到历史
+    addQAHistoryItem('user', question);
+    
+    // 清空输入框
+    questionInput.value = '';
+    
+    // 显示加载状态
+    const loadingId = window.LoadingManager.show('qaHistory', '正在思考...');
+    
+    try {
+        const data = await window.apiClient.post(`/api/articles/${articleId}/ask/`, {
+            question: question
+        });
+        
+        window.LoadingManager.hide(loadingId);
+        
+        if (data.error) {
+            // 如果是"无法找到有效答案"或包含换行符的错误,给出更友好的提示
+            let errorMessage = data.error;
+            
+            // 将换行符转换为HTML换行
+            if (errorMessage.includes('\n')) {
+                errorMessage = errorMessage.replace(/\n/g, '<br>');
+                addQAHistoryItem('assistant', errorMessage, null, true);
+            } else if (errorMessage === '无法找到有效答案') {
+                const helpfulMessage = '抱歉,我无法回答这个问题。建议您:<br>' +
+                    '• 提出更具体的问题(如:大会在哪里举行?)<br>' +
+                    '• 询问文章中的具体信息(如:中国的承诺是什么?)<br>' +
+                    '• 避免过于宽泛的问题(如:讲了什么?)';
+                addQAHistoryItem('assistant', helpfulMessage, null, true);
+                window.toast.warning('问题太宽泛,请提出更具体的问题');
+            } else {
+                addQAHistoryItem('assistant', '抱歉，出错了：' + errorMessage);
+                window.toast.error('问答失败：' + errorMessage);
+            }
+        } else {
+            addQAHistoryItem('assistant', data.answer, data.confidence);
+        }
+    } catch (error) {
+        window.LoadingManager.hide(loadingId);
+        addQAHistoryItem('assistant', '网络错误，请稍后重试');
+        window.toast.error('网络错误，请稍后重试');
+    }
+}
+
+function addQAHistoryItem(role, content, confidence = null, allowHtml = false) {
+    const qaHistory = document.getElementById('qaHistory');
+    const item = document.createElement('div');
+    item.className = 'qa-history-item';
+    
+    // 确保content不为null或undefined
+    const safeContent = content ? String(content) : '';
+    
+    if (role === 'user') {
+        item.innerHTML = `
+            <div class="qa-question">
+                <div class="qa-avatar">
+                    <i class="bi bi-person-circle"></i>
+                </div>
+                <div class="qa-content">
+                    <strong>问:</strong> ${window.escapeHtml(safeContent)}
+                </div>
+            </div>
+        `;
+    } else {
+        let confidenceBadge = '';
+        if (confidence !== null && confidence !== undefined) {
+            const confidencePercent = (confidence * 100).toFixed(1);
+            const badgeClass = confidence > 0.7 ? 'bg-success' : confidence > 0.4 ? 'bg-warning' : 'bg-danger';
+            confidenceBadge = `<span class="badge ${badgeClass} ms-2">置信度: ${confidencePercent}%</span>`;
+        }
+        
+        // 如果允许HTML，直接使用内容；否则转义
+        const displayContent = allowHtml ? safeContent : window.escapeHtml(safeContent);
+        
+        item.innerHTML = `
+            <div class="qa-answer">
+                <div class="qa-avatar">
+                    <i class="bi bi-robot"></i>
+                </div>
+                <div class="qa-content">
+                    <strong>答:</strong> ${displayContent}
+                    ${confidenceBadge}
+                </div>
+            </div>
+        `;
+    }
+    
+    qaHistory.appendChild(item);
+    
+    // 滚动到底部
+    qaHistory.scrollTop = qaHistory.scrollHeight;
+}
+
+// 加载历史问答记录
+async function loadQAHistory() {
+    const articleId = window.location.pathname.split('/').filter(Boolean).pop();
+    
+    try {
+        const data = await window.apiClient.get(`/api/articles/${articleId}/qa-history/`);
+        
+        const qaHistory = document.getElementById('qaHistory');
+        qaHistory.innerHTML = '';
+        
+        if (data.results && data.results.length > 0) {
+            data.results.forEach(item => {
+                addQAHistoryItem('user', item.question);
+                addQAHistoryItem('assistant', item.answer, item.confidence);
+            });
+        } else {
+            qaHistory.innerHTML = `
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-chat-quote" style="font-size: 2rem;"></i>
+                    <p class="mt-2 mb-0">暂无问答记录</p>
+                    <small>试着问一个关于这篇文章的问题吧</small>
+                </div>
+            `;
+        }
+    } catch (error) {
+        console.error('加载问答历史失败:', error);
+        window.toast.error('加载问答历史失败');
+    }
+}
+
+// 页面加载时加载问答历史
+document.addEventListener('DOMContentLoaded', function() {
+    loadQAHistory();
+    
+    // 为问答输入框添加回车键支持
+    const questionInput = document.getElementById('questionInput');
+    if (questionInput) {
+        questionInput.addEventListener('keypress', function(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                askQuestion();
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

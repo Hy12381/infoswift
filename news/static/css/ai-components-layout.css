@@ -1,0 +1,60 @@
+/**
+ * AI组件布局样式
+ * 主内容区域和聊天助手的布局
+ */
+
+/* 主内容区域布局 */
+.main-content-wrapper {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.main-content-area {
+    flex: 1;
+    min-width: 0; /* 防止flex子元素溢出 */
+}
+
+.ai-chat-sidebar {
+    flex-shrink: 0;
+    width: 350px;
+}
+
+/* 响应式布局 */
+@media (max-width: 1024px) {
+    .main-content-wrapper {
+        flex-direction: column;
+    }
+    
+    .ai-chat-sidebar {
+        width: 100%;
+        order: -1; /* 移动端聊天助手显示在顶部 */
+    }
+    
+    .ai-chat-assistant {
+        width: 100%;
+        max-height: 400px;
+    }
+    
+    .ai-chat-assistant.minimized {
+        max-height: 60px;
+    }
+}
+
+@media (max-width: 768px) {
+    .main-content-wrapper {
+        gap: 16px;
+    }
+    
+    .ai-chat-assistant {
+        width: 100%;
+        max-height: 350px;
+    }
+    
+    .ai-chat-assistant .chat-messages {
+        max-height: 250px;
+        min-height: 200px;
+    }
+}

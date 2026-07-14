@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Info-Swift - 智能新闻聚合{% endblock %}</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/flowbite-theme.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/ai-components.css' %}">
+    <link rel="stylesheet" href="{% static 'css/ai-components-layout.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="modern-theme">
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'home' %}">
+                <i class="bi bi-newspaper"></i> Info-Swift
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'home' %}">首页</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'article_list' %}">文章列表</a>
+                    </li>
+                    {% if user.is_authenticated %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'favorites' %}">我的收藏</a>
+                    </li>
+                    {% endif %}
+                </ul>
+                
+                <!-- 搜索框 -->
+                <form class="d-flex me-3" method="get" action="{% url 'article_list' %}">
+                    <input class="form-control me-2" type="search" name="q" placeholder="搜索文章..." value="{{ request.GET.q }}">
+                    <button class="btn btn-outline-light" type="submit">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </form>
+                
+                <!-- 用户菜单 -->
+                <ul class="navbar-nav">
+                    {% if user.is_authenticated %}
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle"></i> {{ user.username }}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" href="{% url 'preferences' %}">
+                                <i class="bi bi-gear"></i> 偏好设置
+                            </a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item" href="{% url 'logout' %}">
+                                <i class="bi bi-box-arrow-right"></i> 退出登录
+                            </a></li>
+                        </ul>
+                    </li>
+                    {% else %}
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'login' %}">
+                            <i class="bi bi-box-arrow-in-right"></i> 登录
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'register' %}">
+                            <i class="bi bi-person-plus"></i> 注册
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 消息提示 -->
+    {% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- 主要内容 -->
+    <div class="container my-4">
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-light py-4 mt-5">
+        <div class="container text-center">
+            <p class="text-muted mb-0">
+                &copy; 2025 Info-Swift. 基于 AI 的个性化新闻聚合与摘要系统
+            </p>
+            <p class="text-muted small">
+                Powered by Django + TextRank + TF-IDF
+            </p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/utils.js' %}"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+    
+    <script>
+    // 聊天助手功能
+    let chatSessionId = null;
+    let isChatMinimized = false;
+    let lastChatMessageTime = 0;
+    const MESSAGE_COOLDOWN = 2000; // 2秒冷却时间
+    
+    // 初始化session ID
+    if (!chatSessionId) {
+        chatSessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+    }
+    
+    // 最小化/展开聊天助手
+    function toggleChatMinimize() {
+        const chatAssistant = document.getElementById('aiChatAssistant');
+        const minimizeBtn = chatAssistant.querySelector('.btn-minimize-chat i');
+        
+        if (isChatMinimized) {
+            chatAssistant.classList.remove('minimized');
+            minimizeBtn.className = 'bi bi-chevron-down';
+            isChatMinimized = false;
+        } else {
+            chatAssistant.classList.add('minimized');
+            minimizeBtn.className = 'bi bi-chevron-up';
+            isChatMinimized = true;
+        }
+    }
+    
+    function handleChatKeyPress(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendChatMessage();
+        }
+    }
+    
+    // 发送聊天消息（使用冷却时间而不是防抖）
+    function sendChatMessage() {
+        // 检查冷却时间
+        const now = Date.now();
+        if (now - lastChatMessageTime < MESSAGE_COOLDOWN) {
+            const remainingTime = Math.ceil((MESSAGE_COOLDOWN - (now - lastChatMessageTime)) / 1000);
+            window.toast.warning(`请等待 ${remainingTime} 秒后再发送`);
+            return;
+        }
+        
+        const input = document.getElementById('chatInput');
+        const message = input.value.trim();
+        
+        // 移除之前的错误样式
+        input.classList.remove('is-invalid');
+        const existingError = input.parentElement.querySelector('.invalid-feedback');
+        if (existingError) {
+            existingError.remove();
+        }
+        
+        // 使用Validator验证消息
+        const validation = window.Validator.validateChatMessage(message);
+        if (!validation.valid) {
+            // 添加错误样式
+            input.classList.add('is-invalid');
+            
+            // 显示错误消息
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'invalid-feedback d-block';
+            errorDiv.style.fontSize = '0.75rem';
+            errorDiv.style.marginTop = '4px';
+            errorDiv.textContent = validation.error;
+            input.parentElement.appendChild(errorDiv);
+            
+            window.toast.warning(validation.error);
+            return;
+        }
+        
+        // 更新最后发送时间
+        lastChatMessageTime = now;
+        
+        // 如果聊天助手被最小化,先展开
+        if (isChatMinimized) {
+            toggleChatMinimize();
+        }
+        
+        // 添加用户消息
+        addMessage('user', message);
+        input.value = '';
+        
+        // 显示加载状态
+        const loadingId = window.LoadingManager.show('chatMessages', '正在思考...');
+        
+        // 使用APIClient发送请求
+        window.apiClient.post('/api/chat/', {
+            message: message,
+            session_id: chatSessionId
+        })
+        .then(data => {
+            window.LoadingManager.hide(loadingId);
+            
+            if (data.error) {
+                addMessage('assistant', '抱歉，出错了：' + data.error);
+                window.toast.error('聊天失败：' + data.error);
+            } else {
+                addMessage('assistant', data.message);
+                
+                // 如果有操作需要执行，显示提示
+                if (data.action && data.action.requires_api_call) {
+                    showActionHint(data.action);
+                }
+            }
+        })
+        .catch(error => {
+            window.LoadingManager.hide(loadingId);
+            addMessage('assistant', '网络错误，请稍后重试');
+            window.toast.error('网络错误，请稍后重试');
+        });
+    }
+    
+    function addMessage(role, content, isLoading = false) {
+        const messagesDiv = document.getElementById('chatMessages');
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `message ${role} ${isLoading ? 'loading' : ''}`;
+        
+        const avatar = role === 'assistant' 
+            ? '<div class="message-avatar"><i class="bi bi-robot"></i></div>'
+            : '<div class="message-avatar"><i class="bi bi-person-circle"></i></div>';
+        
+        messageDiv.innerHTML = `
+            ${avatar}
+            <div class="message-content">${window.escapeHtml(content)}</div>
+        `;
+        messagesDiv.appendChild(messageDiv);
+        scrollToBottom();
+    }
+    
+    function scrollToBottom() {
+        const messagesDiv = document.getElementById('chatMessages');
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    }
+    
+    function showActionHint(action) {
+        const hint = document.createElement('div');
+        hint.className = 'action-hint';
+        
+        let hintText = '';
+        switch (action.action) {
+            case 'search_news':
+                hintText = '🔍 正在搜索相关新闻...';
+                break;
+            case 'recommend_news':
+                hintText = '📰 正在为您推荐新闻...';
+                break;
+            case 'filter_by_tag':
+                hintText = '🏷️ 正在按标签筛选...';
+                break;
+            default:
+                hintText = '正在处理您的请求...';
+        }
+        
+        hint.textContent = hintText;
+        
+        const messagesDiv = document.getElementById('chatMessages');
+        messagesDiv.appendChild(hint);
+        scrollToBottom();
+        
+        // 3秒后移除提示
+        setTimeout(() => hint.remove(), 3000);
+    }
+    </script>
+</body>
+</html>

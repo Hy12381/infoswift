@@ -1,0 +1,33 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Django runtime
+*.sqlite3
+media/
+staticfiles/
+logs/
+*.log
+celerybeat-schedule*
+
+# Models and local data
+models/**/*.bin
+models/**/*.safetensors
+*.sql
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

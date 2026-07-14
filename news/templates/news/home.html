@@ -1,0 +1,277 @@
+{% extends 'news/base.html' %}
+
+{% block title %}首页 - Info-Swift{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-9">
+        <!-- AI功能仪表板 -->
+        <div class="ai-dashboard-section mb-4">
+            <div class="card ai-dashboard-card gradient-bg">
+                <div class="card-body">
+                    <div class="ai-dashboard-header">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-robot"></i> AI功能概览
+                        </h5>
+                        <button class="btn btn-sm btn-outline-light" onclick="toggleChat()">
+                            <i class="bi bi-chat-dots"></i> 打开AI助手
+                        </button>
+                    </div>
+                    <p class="card-text text-white-50 mt-2">
+                        基于深度学习的个性化新闻推荐系统，使用PyTorch + Transformers框架
+                    </p>
+                    
+                    <div class="row g-3 mt-2">
+                        <div class="col-md-3 col-sm-6">
+                            <div class="ai-feature-card sentiment-card">
+                                <div class="ai-feature-icon">
+                                    <i class="bi bi-emoji-smile-fill"></i>
+                                </div>
+                                <div class="ai-feature-content">
+                                    <h6>情感分析</h6>
+                                    <p class="mb-1">使用BERT模型分析新闻情感</p>
+                                    <div class="ai-feature-stats">
+                                        <span class="badge bg-success-subtle text-success">准确率 80%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 col-sm-6">
+                            <div class="ai-feature-card entity-card">
+                                <div class="ai-feature-icon">
+                                    <i class="bi bi-person-badge-fill"></i>
+                                </div>
+                                <div class="ai-feature-content">
+                                    <h6>命名实体识别</h6>
+                                    <p class="mb-1">识别人物、地点、机构</p>
+                                    <div class="ai-feature-stats">
+                                        <span class="badge bg-primary-subtle text-primary">准确率 75%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 col-sm-6">
+                            <div class="ai-feature-card keyword-card">
+                                <div class="ai-feature-icon">
+                                    <i class="bi bi-tag-fill"></i>
+                                </div>
+                                <div class="ai-feature-content">
+                                    <h6>关键词提取</h6>
+                                    <p class="mb-1">自动提取新闻关键词</p>
+                                    <div class="ai-feature-stats">
+                                        <span class="badge bg-warning-subtle text-warning">相关性 0.7</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 col-sm-6">
+                            <div class="ai-feature-card qa-card">
+                                <div class="ai-feature-icon">
+                                    <i class="bi bi-chat-quote-fill"></i>
+                                </div>
+                                <div class="ai-feature-content">
+                                    <h6>智能问答</h6>
+                                    <p class="mb-1">回答关于新闻的问题</p>
+                                    <div class="ai-feature-stats">
+                                        <span class="badge bg-info-subtle text-info">回答率 83.3%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3 text-center">
+                        <small class="text-white-50">
+                            <i class="bi bi-shield-check"></i> 使用OpenRouter Trinity模型提供智能对话
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 欢迎信息 -->
+        <div class="mb-4">
+            <h1 class="h3">
+                <i class="bi bi-newspaper"></i> 
+                {% if user.is_authenticated %}
+                欢迎回来，{{ user.username }}！
+                {% else %}
+                智能新闻聚合
+                {% endif %}
+            </h1>
+            <p class="text-muted">
+                基于 AI 的个性化新闻摘要与推荐系统
+            </p>
+        </div>
+
+        <!-- 文章列表 -->
+        {% if page_obj %}
+        <div class="articles-container">
+            {% for article in page_obj %}
+            <div class="card article-card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <a href="{% url 'article_detail' article.id %}" class="article-title">
+                            {{ article.title }}
+                        </a>
+                    </h5>
+                    
+                    <div class="article-meta">
+                        <span>
+                            <i class="bi bi-building"></i> {{ article.source.name }}
+                        </span>
+                        <span class="ms-3">
+                            <i class="bi bi-clock"></i> 
+                            {{ article.published_at|date:"Y-m-d H:i" }}
+                        </span>
+                        <span class="ms-3">
+                            <i class="bi bi-translate"></i> {{ article.language|upper }}
+                        </span>
+                    </div>
+                    
+                    {% if article.summary %}
+                    <p class="article-summary mt-2">
+                        {{ article.summary.summary_text }}
+                    </p>
+                    <div class="text-muted small">
+                        <i class="bi bi-robot"></i> {{ article.summary.get_method_display }}
+                        <span class="ms-2">
+                            <i class="bi bi-hand-thumbs-up"></i> {{ article.summary.upvotes }}
+                            <i class="bi bi-hand-thumbs-down ms-1"></i> {{ article.summary.downvotes }}
+                        </span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-2">
+                        {% for tag in article.tags.all %}
+                        <a href="{% url 'article_list' %}?tag={{ tag.slug }}" class="tag-badge">
+                            {{ tag.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 分页 -->
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="文章分页">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1">首页</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">上一页</a>
+                </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">
+                        第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页
+                    </span>
+                </li>
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">下一页</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">末页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 暂无文章，请等待系统抓取新闻...
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- 侧边栏 -->
+    <div class="col-lg-3">
+        <!-- 标签云 -->
+        <div class="sidebar">
+            <h5><i class="bi bi-tags"></i> 热门标签</h5>
+            <div>
+                {% for tag in tags %}
+                <a href="{% url 'article_list' %}?tag={{ tag.slug }}" class="tag-badge">
+                    {{ tag.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- AI聊天助手 -->
+        <div class="sidebar">
+            <div class="ai-chat-assistant" id="aiChatAssistant">
+                <div class="chat-header" onclick="toggleChatMinimize()">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-robot me-2"></i>
+                        <span>AI助手</span>
+                    </div>
+                    <button class="btn-minimize-chat" aria-label="最小化/展开聊天">
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="message-content">
+                            你好！我是Info-Swift的AI助手，我可以帮你：
+                            <ul class="mt-2 mb-0">
+                                <li>🔍 搜索新闻</li>
+                                <li>📰 推荐新闻</li>
+                                <li>📝 获取摘要</li>
+                                <li>❓ 回答问题</li>
+                                <li>🏷️ 筛选新闻</li>
+                                <li>🔥 查看热门新闻</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="输入问题..." onkeypress="handleChatKeyPress(event)" maxlength="1000">
+                    <button onclick="sendChatMessage()" aria-label="发送消息">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+                <div class="chat-footer">
+                    <i class="bi bi-shield-check"></i> 使用OpenRouter Trinity模型
+                </div>
+            </div>
+        </div>
+        
+        <!-- 用户提示 -->
+        {% if not user.is_authenticated %}
+        <div class="sidebar">
+            <h5><i class="bi bi-person-circle"></i> 个性化推荐</h5>
+            <p class="small text-muted">
+                登录后可以设置偏好标签，获得个性化的新闻推荐！
+            </p>
+            <a href="{% url 'register' %}" class="btn btn-primary btn-sm w-100">
+                立即注册
+            </a>
+        </div>
+        {% else %}
+        <div class="sidebar">
+            <h5><i class="bi bi-gear"></i> 快捷操作</h5>
+            <div class="d-grid gap-2">
+                <a href="{% url 'preferences' %}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-sliders"></i> 偏好设置
+                </a>
+                <a href="{% url 'favorites' %}" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-star"></i> 我的收藏
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

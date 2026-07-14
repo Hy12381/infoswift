@@ -1,0 +1,190 @@
+{% extends 'news/base.html' %}
+
+{% block title %}文章列表 - Info-Swift{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-9">
+        <!-- 筛选信息 -->
+        <div class="mb-3">
+            <h2 class="h4">
+                <i class="bi bi-list-ul"></i> 
+                {% if current_tag %}
+                标签：{{ current_tag.name }}
+                {% elif search_query %}
+                搜索：{{ search_query }}
+                {% else %}
+                全部文章
+                {% endif %}
+            </h2>
+            
+            {% if current_tag or search_query %}
+            <a href="{% url 'article_list' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-x-circle"></i> 清除筛选
+            </a>
+            {% endif %}
+        </div>
+
+        <!-- 文章列表 -->
+        {% if page_obj %}
+        <div class="articles-container">
+            {% for article in page_obj %}
+            <div class="card article-card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <a href="{% url 'article_detail' article.id %}" class="article-title">
+                            {{ article.title }}
+                        </a>
+                    </h5>
+                    
+                    <div class="article-meta">
+                        <span>
+                            <i class="bi bi-building"></i> {{ article.source.name }}
+                        </span>
+                        <span class="ms-3">
+                            <i class="bi bi-clock"></i> 
+                            {{ article.published_at|date:"Y-m-d H:i" }}
+                        </span>
+                        <span class="ms-3">
+                            <i class="bi bi-translate"></i> {{ article.language|upper }}
+                        </span>
+                    </div>
+                    
+                    {% if article.summary %}
+                    <p class="article-summary mt-2">
+                        {{ article.summary.summary_text }}
+                    </p>
+                    <div class="text-muted small">
+                        <i class="bi bi-robot"></i> {{ article.summary.get_method_display }}
+                        <span class="ms-2">
+                            <i class="bi bi-hand-thumbs-up"></i> {{ article.summary.upvotes }}
+                            <i class="bi bi-hand-thumbs-down ms-1"></i> {{ article.summary.downvotes }}
+                        </span>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-2">
+                        {% for tag in article.tags.all %}
+                        <a href="{% url 'article_list' %}?tag={{ tag.slug }}" 
+                           class="tag-badge {% if current_tag.slug == tag.slug %}active{% endif %}">
+                            {{ tag.name }}
+                        </a>
+                        {% endfor %}
+                        
+                        {% if article.sentiment %}
+                        <span class="badge {% if article.sentiment == 'positive' %}bg-success{% elif article.sentiment == 'negative' %}bg-danger{% else %}bg-secondary{% endif %} ms-2">
+                            <i class="bi bi-emoji-smile"></i>
+                            {% if article.sentiment == 'positive' %}正面{% elif article.sentiment == 'negative' %}负面{% else %}中性{% endif %}
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- 分页 -->
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="文章分页">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1{% if current_tag %}&tag={{ current_tag.slug }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">首页</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if current_tag %}&tag={{ current_tag.slug }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">上一页</a>
+                </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">
+                        第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页
+                    </span>
+                </li>
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if current_tag %}&tag={{ current_tag.slug }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">下一页</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if current_tag %}&tag={{ current_tag.slug }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}">末页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 没有找到相关文章
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- 侧边栏 -->
+    <div class="col-lg-3">
+        <!-- 标签筛选 -->
+        <div class="sidebar">
+            <h5><i class="bi bi-tags"></i> 按标签筛选</h5>
+            <div>
+                {% for tag in tags %}
+                <a href="{% url 'article_list' %}?tag={{ tag.slug }}" 
+                   class="tag-badge {% if current_tag.slug == tag.slug %}active{% endif %}">
+                    {{ tag.name }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- 统计信息 -->
+        <div class="sidebar">
+            <h5><i class="bi bi-bar-chart"></i> 统计</h5>
+            <p class="mb-1">
+                <strong>总文章数：</strong>{{ page_obj.paginator.count }}
+            </p>
+            <p class="mb-0">
+                <strong>当前页：</strong>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+            </p>
+        </div>
+        
+        <!-- AI聊天助手 -->
+        <div class="sidebar">
+            <div class="ai-chat-assistant" id="aiChatAssistant">
+                <div class="chat-header" onclick="toggleChatMinimize()">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-robot me-2"></i>
+                        <span>AI助手</span>
+                    </div>
+                    <button class="btn-minimize-chat" aria-label="最小化/展开聊天">
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="message-content">
+                            你好！我是Info-Swift的AI助手，我可以帮你：
+                            <ul class="mt-2 mb-0">
+                                <li>🔍 搜索新闻</li>
+                                <li>📰 推荐新闻</li>
+                                <li>📝 获取摘要</li>
+                                <li>❓ 回答问题</li>
+                                <li>🏷️ 筛选新闻</li>
+                                <li>🔥 查看热门新闻</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="输入问题..." onkeypress="handleChatKeyPress(event)" maxlength="1000">
+                    <button onclick="sendChatMessage()" aria-label="发送消息">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+                <div class="chat-footer">
+                    <i class="bi bi-shield-check"></i> 使用OpenRouter Trinity模型
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

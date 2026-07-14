@@ -1,0 +1,10 @@
+# PyTorch cu118 镜像安装（在项目根目录 E:\桌面图标\hy 打开 PowerShell 执行）
+
+# 1. 安装（阿里云镜像 + 清华 PyPI，约 2.7GB，需数分钟）
+venv\Scripts\python.exe -m pip install torch==2.6.0+cu118 torchvision==0.21.0+cu118 torchaudio==2.6.0+cu118 -f https://mirrors.aliyun.com/pytorch-wheels/cu118/ -i https://pypi.tuna.tsinghua.edu.cn/simple --timeout 600
+
+# 2. 验证
+venv\Scripts\python.exe -c "import torch; print('PyTorch:', torch.__version__); print('CUDA available:', torch.cuda.is_available()); print('GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'N/A')"
+
+# 可选：运行项目检查脚本
+venv\Scripts\python.exe scripts\check_pytorch_cuda.py

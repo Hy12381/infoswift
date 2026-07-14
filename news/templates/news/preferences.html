@@ -1,0 +1,135 @@
+{% extends 'news/base.html' %}
+
+{% block title %}偏好设置 - Info-Swift{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-9">
+        <div class="preferences-container">
+            <h2 class="h3 mb-4">
+                <i class="bi bi-sliders"></i> 偏好设置
+            </h2>
+            
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-tags"></i> 选择您感兴趣的标签
+                    </h5>
+                    <p class="text-muted">
+                        选择您感兴趣的新闻标签，系统将优先为您推荐相关内容
+                    </p>
+                    
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="row">
+                            {% for checkbox in form.preferred_tags %}
+                            <div class="col-md-4 col-sm-6 mb-3">
+                                <div class="form-check tag-checkbox">
+                                    {{ checkbox.tag }}
+                                    <label class="form-check-label" for="{{ checkbox.id_for_label }}">
+                                        {{ checkbox.choice_label }}
+                                    </label>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        
+                        {% if form.preferred_tags.errors %}
+                        <div class="alert alert-danger mt-3">
+                            {{ form.preferred_tags.errors }}
+                        </div>
+                        {% endif %}
+                        
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-circle"></i> 保存设置
+                            </button>
+                            <a href="{% url 'home' %}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x-circle"></i> 取消
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- 当前偏好 -->
+            {% if profile.preferred_tags %}
+            <div class="card mt-4">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-star"></i> 当前偏好标签
+                    </h5>
+                    <div>
+                        {% for slug in profile.preferred_tags %}
+                        <span class="tag-badge active">{{ slug }}</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- 提示信息 -->
+            <div class="alert alert-info mt-4">
+                <h6 class="alert-heading">
+                    <i class="bi bi-lightbulb"></i> 提示
+                </h6>
+                <ul class="mb-0">
+                    <li>选择标签后，首页将优先展示相关内容</li>
+                    <li>您可以随时修改偏好设置</li>
+                    <li>建议选择 3-5 个您最感兴趣的标签</li>
+                    <li>不选择标签时，系统将按时间顺序展示所有文章</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 侧边栏 -->
+    <div class="col-lg-3">
+        <!-- AI聊天助手 -->
+        <div class="sidebar">
+            <div class="ai-chat-assistant" id="aiChatAssistant">
+                <div class="chat-header" onclick="toggleChatMinimize()">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-robot me-2"></i>
+                        <span>AI助手</span>
+                    </div>
+                    <button class="btn-minimize-chat" aria-label="最小化/展开聊天">
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="message-content">
+                            你好！我是Info-Swift的AI助手，我可以帮你：
+                            <ul class="mt-2 mb-0">
+                                <li>🔍 搜索新闻</li>
+                                <li>📰 推荐新闻</li>
+                                <li>📝 获取摘要</li>
+                                <li>❓ 回答问题</li>
+                                <li>🏷️ 筛选新闻</li>
+                                <li>🔥 查看热门新闻</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="输入问题..." onkeypress="handleChatKeyPress(event)" maxlength="1000">
+                    <button onclick="sendChatMessage()" aria-label="发送消息">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+                <div class="chat-footer">
+                    <i class="bi bi-shield-check"></i> 使用OpenRouter Trinity模型
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

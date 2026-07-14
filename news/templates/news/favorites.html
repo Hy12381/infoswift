@@ -1,0 +1,233 @@
+{% extends 'news/base.html' %}
+
+{% block title %}我的收藏 - Info-Swift{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-9">
+        <h2 class="h3 mb-4">
+            <i class="bi bi-star-fill text-warning"></i> 我的收藏
+        </h2>
+
+        {% if page_obj %}
+        <div class="articles-container">
+            {% for favorite in page_obj %}
+            {% with article=favorite.article %}
+            <div class="card article-card favorite-item">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <h5 class="card-title flex-grow-1">
+                            <a href="{% url 'article_detail' article.id %}" class="article-title">
+                                {{ article.title }}
+                            </a>
+                        </h5>
+                        <button class="btn btn-sm btn-outline-danger btn-unfavorite" 
+                                data-article-id="{{ article.id }}">
+                            <i class="bi bi-x-circle"></i> 取消收藏
+                        </button>
+                    </div>
+                    
+                    <div class="article-meta">
+                        <span>
+                            <i class="bi bi-building"></i> {{ article.source.name }}
+                        </span>
+                        <span class="ms-3">
+                            <i class="bi bi-clock"></i> 
+                            {{ article.published_at|date:"Y-m-d H:i" }}
+                        </span>
+                        <span class="ms-3">
+                            <i class="bi bi-star-fill text-warning"></i> 
+                            收藏于 {{ favorite.created_at|date:"Y-m-d H:i" }}
+                        </span>
+                    </div>
+                    
+                    {% if article.summary %}
+                    <p class="article-summary mt-2">
+                        {{ article.summary.summary_text }}
+                    </p>
+                    {% endif %}
+                    
+                    <div class="mt-2">
+                        {% for tag in article.tags.all %}
+                        <a href="{% url 'article_list' %}?tag={{ tag.slug }}" class="tag-badge">
+                            {{ tag.name }}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endwith %}
+            {% endfor %}
+        </div>
+
+        <!-- 分页 -->
+        {% if page_obj.has_other_pages %}
+        <nav aria-label="收藏分页">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1">首页</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}">上一页</a>
+                </li>
+                {% endif %}
+                
+                <li class="page-item active">
+                    <span class="page-link">
+                        第 {{ page_obj.number }} / {{ page_obj.paginator.num_pages }} 页
+                    </span>
+                </li>
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}">下一页</a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">末页</a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+        {% endif %}
+        
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> 
+            您还没有收藏任何文章。
+            <a href="{% url 'article_list' %}" class="alert-link">去浏览文章</a>
+        </div>
+        {% endif %}
+    </div>
+    
+    <!-- 侧边栏 -->
+    <div class="col-lg-3">
+        <!-- 收藏统计 -->
+        <div class="sidebar">
+            <h5><i class="bi bi-bar-chart"></i> 收藏统计</h5>
+            <p class="mb-1">
+                <strong>总收藏数：</strong>{{ page_obj.paginator.count }}
+            </p>
+            {% if page_obj.has_other_pages %}
+            <p class="mb-0">
+                <strong>当前页：</strong>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+            </p>
+            {% endif %}
+        </div>
+        
+        <!-- AI聊天助手 -->
+        <div class="sidebar">
+            <div class="ai-chat-assistant" id="aiChatAssistant">
+                <div class="chat-header" onclick="toggleChatMinimize()">
+                    <div class="d-flex align-items-center">
+                        <i class="bi bi-robot me-2"></i>
+                        <span>AI助手</span>
+                    </div>
+                    <button class="btn-minimize-chat" aria-label="最小化/展开聊天">
+                        <i class="bi bi-chevron-down"></i>
+                    </button>
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="message-content">
+                            你好！我是Info-Swift的AI助手，我可以帮你：
+                            <ul class="mt-2 mb-0">
+                                <li>🔍 搜索新闻</li>
+                                <li>📰 推荐新闻</li>
+                                <li>📝 获取摘要</li>
+                                <li>❓ 回答问题</li>
+                                <li>🏷️ 筛选新闻</li>
+                                <li>🔥 查看热门新闻</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="chatInput" placeholder="输入问题..." onkeypress="handleChatKeyPress(event)" maxlength="1000">
+                    <button onclick="sendChatMessage()" aria-label="发送消息">
+                        <i class="bi bi-send-fill"></i>
+                    </button>
+                </div>
+                <div class="chat-footer">
+                    <i class="bi bi-shield-check"></i> 使用OpenRouter Trinity模型
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 取消收藏功能
+document.querySelectorAll('.btn-unfavorite').forEach(btn => {
+    btn.addEventListener('click', async function() {
+        const articleId = this.dataset.articleId;
+        const card = this.closest('.article-card');
+        
+        if (!confirm('确定要取消收藏这篇文章吗？')) {
+            return;
+        }
+        
+        try {
+            const response = await fetch(`/ajax/favorite/${articleId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken'),
+                    'Content-Type': 'application/json'
+                }
+            });
+            
+            const data = await response.json();
+            
+            if (data.success && !data.is_favorited) {
+                // 移除卡片
+                card.style.opacity = '0';
+                setTimeout(() => {
+                    card.remove();
+                    
+                    // 检查是否还有文章
+                    if (document.querySelectorAll('.article-card').length === 0) {
+                        location.reload();
+                    }
+                }, 300);
+                
+                showMessage(data.message, 'success');
+            }
+        } catch (error) {
+            showMessage('操作失败，请重试', 'danger');
+        }
+    });
+});
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function showMessage(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3`;
+    alertDiv.style.zIndex = '9999';
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    document.body.appendChild(alertDiv);
+    
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 3000);
+}
+</script>
+{% endblock %}
